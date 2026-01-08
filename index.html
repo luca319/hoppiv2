@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucas Ho - Qoo10 Experience Deep-Dive Wiki</title>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel for Logic -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .prose table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.875rem; border: 1px solid #e2e8f0; }
+        .prose th, .prose td { padding: 0.75rem; border: 1px solid #e2e8f0; text-align: left; }
+        .prose th { background-color: #f8fafc; font-weight: 700; }
+        .prose blockquote { border-left: 4px solid #cbd5e1; padding-left: 1rem; margin-left: 0; font-style: italic; color: #475569; }
+        ::selection { background: #dbeafe; }
+        .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+        .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+        .sidebar-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        const STUDY_DATA = [
+          {
+            section: "SECTION 1: REVENUE & RESULTS VALIDATION",
+            items: [
+              { id: "q1", question: "1. You mentioned RM500K additional revenue—how exactly did you calculate this?", answer: `We calculated this through a combination of methods:
+Direct Attribution:
+- Revenue from campaigns I directly managed (tracked via UTM parameters and campaign codes)
+- SEO-attributed revenue (organic traffic growth × conversion rate × AOV)
+- Retargeting campaign revenue (tracked in ad platform with conversion pixel)
+
+Before/After Analysis:
+- Baseline revenue from my product categories before optimization
+- Revenue after implementing changes
+- Controlled for seasonality by comparing year-over-year
+
+The Breakdown:
+- SEO improvements: ~RM180K (organic traffic grew significantly)
+- Retargeting campaigns: ~RM150K (direct attribution)
+- Conversion optimization: ~RM120K (calculated from conversion lift × traffic × AOV)
+- Email/segmentation: ~RM50K (attributed via email tracking)
+Total was actually closer to RM520K, but I rounded down to be conservative.` },
+              { id: "q2", question: "2. What was the baseline revenue before your initiatives?", answer: `The product categories I was responsible for were generating approximately RM1.8M annually when I joined. My RM500K contribution represented roughly a 28% increase in revenue for those categories.
+To be clear, I wasn't responsible for total platform revenue—Qoo10 Malaysia was much larger. I was responsible for specific product verticals and marketing channels.` },
+              { id: "q3", question: "3. What percentage of total platform revenue did your RM500K represent?", answer: `Qoo10 Malaysia's total GMV was in the tens of millions. My RM500K represented a meaningful contribution to my assigned categories, but a smaller percentage of total platform revenue.
+What's more relevant is the ROI: the marketing spend to generate that RM500K was approximately RM120K, giving us roughly 4x return. That efficiency is what I'm most proud of.` },
+              { id: "q4", question: "4. How did you attribute revenue to your specific efforts vs. other factors?", answer: `Attribution Methods:
+Campaign Tracking:
+- Unique UTM parameters for every campaign
+- Discount codes tied to specific channels
+- Pixel-based conversion tracking
+
+Control Groups:
+- For retargeting, we had holdout groups (didn't see ads)
+- Compared conversion rates: exposed vs. unexposed
+
+Time-Based Analysis:
+- Before/after implementation of changes
+- Accounted for seasonality (YoY comparison)
+
+Channel Isolation:
+- Organic traffic tracked separately from paid
+- Direct traffic excluded from campaign attribution
+
+Honest Caveat:
+Attribution in 2013-2015 wasn't as sophisticated as today. Some numbers were estimates based on best available data. But we were conservative in claims—only counting revenue we had strong evidence for.` },
+              { id: "q5", question: "5. Can you break down the RM500K—how much came from SEO vs. retargeting vs. other channels?", answer: `Channel | Revenue Contribution | % of Total
+SEO/Organic | ~RM180,000 | 36%
+Retargeting Campaigns | ~RM150,000 | 30%
+Conversion Optimization | ~RM120,000 | 24%
+Email & Segmentation | ~RM50,000 | 10%
+Total | ~RM500,000 | 100%
+
+Notes:
+- SEO was the biggest driver because it compounded over time
+- Retargeting had the clearest attribution (pixel-tracked)
+- Conversion optimization was calculated from lift × traffic × AOV
+- Email revenue was tracked via unique links and codes` },
+              { id: "q6", question: "6. What was your revenue target and did you exceed or fall short?", answer: `My annual target was RM400K in attributable revenue contribution. I exceeded it by 25%, hitting approximately RM500K.
+This was set during my performance review cycle, and exceeding it was a factor in my performance rating and bonus that year.` },
+              { id: "q7", question: "7. How did your performance compare to other team members or benchmarks?", answer: `I was one of three marketing executives on the team. Each had different category responsibilities.
+Comparison:
+- I was the top performer in terms of revenue attribution in Year 2
+- My conversion optimization results (32% improvement) were the highest on the team
+- My retargeting ROAS (4.2x) was above team average (3.1x)
+
+Recognition:
+- Received "Top Performer" recognition in Q4 2014
+- Was given additional category responsibilities based on results` }
+            ]
+          },
+          {
+            section: "SECTION 2: CONVERSION RATE OPTIMIZATION",
+            items: [
+              { id: "q8", question: "8. You achieved 32% conversion improvement—32% of what baseline?", answer: `Baseline: The product categories I managed had an average conversion rate of 1.8% when I started.
+After Optimization: Conversion rate improved to 2.38%
+Calculation: (2.38 - 1.8) / 1.8 = 32.2% improvement
+This was measured over a 6-month optimization period, comparing the same traffic sources before and after changes.` },
+              { id: "q9", question: "9. Walk me through a specific A/B test you ran and the results.", answer: `Test: Product Page CTA Button Optimization
+Hypothesis: Changing the CTA from "Add to Cart" to "Buy Now - Limited Stock" would increase add-to-cart rate due to urgency.
+Setup:
+- Control (A): "Add to Cart" button (green)
+- Variant (B): "Buy Now - Limited Stock" button (orange)
+- Traffic split: 50/50
+- Duration: 14 days
+- Sample size: ~15,000 visitors per variant
+
+Results:
+- Control: 8.2% add-to-cart rate
+- Variant: 9.7% add-to-cart rate
+- Lift: 18.3%
+- Statistical significance: 97%
+
+Outcome:
+Implemented the winning variant across all product pages in my categories. This single test contributed to approximately 0.3% overall conversion lift.` },
+              { id: "q10", question: "10. What was your process for deciding what to test?", answer: `Prioritization Framework:
+Step 1: Data Analysis
+- Where are the biggest drop-offs in the funnel?
+- Which pages have highest traffic but lowest conversion?
+
+Step 2: Hypothesis Generation
+- Based on best practices
+- Based on competitor analysis
+- Based on user feedback/complaints
+
+Step 3: Prioritization Criteria
+- Potential impact (based on traffic volume and funnel position)
+- Ease of implementation
+- Risk level
+
+Step 4: Testing Calendar
+- Never run conflicting tests simultaneously
+- Prioritize high-traffic pages (faster results)` },
+              { id: "q11", question: "11. How many A/B tests did you run during your time there?", answer: `Over 2 years, I ran approximately 35-40 A/B tests.
+Breakdown:
+- Year 1: ~12 tests (learning phase, more cautious)
+- Year 2: ~25 tests (more confident, faster iteration)
+
+Win Rate:
+- Clear winners: ~40% (14-16 tests)
+- Clear losers: ~25% (9-10 tests)
+- Inconclusive: ~35% (12-14 tests)
+Not every test wins, but every test teaches something.` },
+              { id: "q12", question: "12. What was your biggest winning test? Biggest losing test?", answer: `Biggest Winner: Trust Badge Implementation
+Added security badges (SSL, payment security, money-back guarantee) near the checkout button.
+- Conversion lift: 23%
+- Revenue impact: Estimated RM80K annually
+- Why it worked: Reduced purchase anxiety, especially for new customers
+
+Biggest Loser: Video on Product Pages
+Added auto-play product videos to top-selling items.
+- Conversion dropped: 12%
+- Why it failed: Page load time increased significantly; mobile users bounced
+- Learning: Page speed matters more than rich content in some contexts` },
+              { id: "q13", question: "13. How did you prioritize which pages or elements to optimize?", answer: `Priority Order:
+1. Checkout Page - Highest intent, every improvement = direct revenue
+2. Product Pages - High traffic, directly tied to purchase decision
+3. Cart Page - Abandonment is expensive
+4. Category Pages - Navigation and discovery
+5. Homepage - Important but lower direct conversion impact
+
+Element Prioritization:
+- Above-the-fold elements first
+- CTAs and buttons
+- Trust elements
+- Images and content
+- Layout and navigation` },
+              { id: "q14", question: "14. What tools did you use for A/B testing?", answer: `Primary Tools:
+- Google Analytics (then Universal Analytics) - For traffic and conversion tracking
+- Optimizely - For A/B test implementation
+- Google Content Experiments - Free alternative for simpler tests
+
+Supporting Tools:
+- Crazy Egg - Heatmaps and scroll maps
+- Hotjar (later in my tenure) - Session recordings
+- Excel - For statistical significance calculations` },
+              { id: "q15", question: "15. How did you ensure statistical significance?", answer: `My Process:
+Pre-Test Calculation:
+- Determined required sample size based on baseline conversion rate
+- Used online calculators (Evan Miller's was popular)
+- Minimum detectable effect: Usually 10-15%
+
+During Test:
+- Didn't peek too early (avoided false positives)
+- Minimum 7 days to account for day-of-week variations
+- Usually ran 14 days for reliability
+
+Significance Threshold:
+- Required 95% confidence for major changes
+- Accepted 90% for lower-risk tests
+
+Post-Test Validation:
+- Monitored results for 2 weeks after implementation
+- Confirmed lift held in real-world deployment` },
+              { id: "q16", question: "16. What was the conversion rate before and after your work?", answer: `Overall Conversion Rate (My Categories):
+- When I started (Q1 2013): 1.8%
+- When I left (Q4 2014): 2.38%
+- Improvement: 32%
+
+Funnel Breakdown:
+Stage | Before | After | Improvement
+Homepage → Category | 45% | 52% | +16%
+Category → Product | 28% | 33% | +18%
+Product → Cart | 8.5% | 10.2% | +20%
+Cart → Checkout | 42% | 51% | +21%
+Checkout → Purchase | 68% | 74% | +9%` },
+              { id: "q17", question: "17. Did you optimize for add-to-cart, checkout, or final purchase?", answer: `All three, but prioritized based on impact:
+Priority 1: Cart to Checkout (Biggest leak)
+- This is where we lost the most high-intent users
+- Fixes: Shipping cost clarity, trust badges, guest checkout
+
+Priority 2: Product to Cart
+- Users were interested but not adding
+- Fixes: CTA optimization, urgency elements, social proof
+
+Priority 3: Checkout to Purchase
+- Already high (68%), but still room for improvement
+- Fixes: Payment options, form simplification, error handling` },
+              { id: "q18", question: "18. How did you handle tests that were inconclusive?", answer: `Definition of Inconclusive:
+- Results within 5% either direction
+- Couldn't reach statistical significance after extended time
+
+My Approach:
+- Extend Duration: If close to significance, run another week.
+- Segment Analysis: Maybe overall was flat, but mobile won while desktop lost.
+- Learn and Move On: Document the hypothesis and results; don't implement (default to control).
+- Qualitative Follow-Up: Watch session recordings or user surveys.` }
+            ]
+          },
+          {
+            section: "SECTION 3: SEO SPECIFICS",
+            items: [
+              { id: "q19", question: "19. What was your SEO strategy at Qoo10?", answer: `Three-Pillar Strategy:
+1. Technical SEO: Site speed, mobile responsiveness, crawlability, structured data.
+2. On-Page SEO: Product page title/description, category content, internal linking.
+3. Content SEO: Buying guides, how-to content, user-generated content (reviews).
+
+Focus Areas:
+As a marketplace, we had thousands of product pages. I focused on the top 100 selling products (manual) and category templates (scalable).` },
+              { id: "q20", question: "20. What keywords did you target and why?", answer: `Keyword Categories:
+1. Product Keywords (Highest Intent): "buy [product name] online Malaysia", "[brand] [product] price".
+2. Category Keywords: "electronics online shopping Malaysia", "cheap fashion online".
+3. Comparison Keywords: "best [product] Malaysia", "[product A] vs [product B]".
+
+Why These: High purchase intent, reasonable search volume, and achievable competition.` },
+              { id: "q21", question: "21. How did you do keyword research?", answer: `Tools:
+- Google Keyword Planner - Primary tool for volume and competition
+- Google Search Console - What we already ranked for
+- Google Autocomplete - Long-tail discovery
+- Competitor Analysis - What similar sites ranked for
+- Internal Search Data - What users searched on Qoo10
+
+Process: Seed List → Expansion → Filtering → Prioritization.` },
+              { id: "q22", question: "22. What on-page SEO changes did you implement?", answer: `Product Pages:
+- Title Tags: Before: "[Product Name] - Qoo10"; After: "Buy [Product Name] Online Malaysia | Best Price | Qoo10"
+- Meta Descriptions: Added compelling copy with CTAs, price, and "free shipping" where applicable.
+- H1 Tags: Ensured one clear H1 per page, keyword-optimized.
+- Product Descriptions: Minimum 150 words of unique content; included relevant keywords naturally.
+- Image Alt Text: Descriptive, keyword-rich alt text.
+
+Category Pages:
+- Category Descriptions: Added 200+ word introductions targeting category keywords.
+- URL Structure: Cleaner URLs: /category/product-name vs. /p?id=12345.` },
+              { id: "q23", question: "23. Did you do any technical SEO work?", answer: `Yes, collaborated with the tech team on:
+1. Site Speed: Image compression, reduced HTTP requests, browser caching.
+2. Mobile Optimization: Responsive design improvements, mobile-specific speed.
+3. Crawlability: XML sitemap optimization, Robots.txt cleanup, fixed crawl errors.
+4. Structured Data: Product schema markup (price, availability, reviews).
+5. Indexation: Canonical tags for duplicate content, pagination handling.` },
+              { id: "q24", question: "24. How did you measure SEO success?", answer: `Primary Metrics:
+- Organic Traffic: Sessions from organic search (Target: 15% growth/quarter).
+- Keyword Rankings: Tracked top 50 keywords positions weekly.
+- Organic Revenue: Revenue attributed to organic traffic.
+
+Secondary Metrics:
+- Impressions & CTR: Google Search Console data.
+- Pages Indexed: Ensuring important pages were indexed.
+- Backlinks: Domain authority growth and quality of referring domains.` },
+              { id: "q25", question: "25. What was the organic traffic growth during your tenure?", answer: `Growth Numbers:
+Period | Monthly Organic Sessions | YoY Growth
+Q1 2013 (Start) | ~45,000 | Baseline
+Q4 2013 | ~62,000 | +38%
+Q4 2014 (End) | ~95,000 | +111% vs. start
+
+Context:
+This was during e-commerce growth in Malaysia, but our organic growth outpaced overall market growth by approximately 40%.` },
+              { id: "q26", question: "26. How long did it take to see SEO results?", answer: `Timeline:
+- Month 1-2: Audit and implementation (Fixed technical issues).
+- Month 3-4: Early signals (Quick wins on long-tail keywords).
+- Month 5-6: Meaningful traffic increase (Top keywords moving to page 1-2).
+- Month 7-12: Compounding growth (Strong rankings for category keywords).` },
+              { id: "q27", question: "27. Did you work on product page SEO or content/blog SEO?", answer: `Both, but weighted toward product pages:
+- Product Page SEO: 70% of effort (direct revenue impact).
+- Category Page SEO: 20% of effort (navigation keywords).
+- Content/Blog SEO: 10% of effort (buying guides, seasonal gift guides).` },
+              { id: "q28", question: "28. How did you balance SEO with paid acquisition?", answer: `Complementary Strategy:
+- Keyword Division: SEO for long-tail/branded; Paid for high-competition/urgent promos.
+- Budget Allocation: Reduced paid spend on terms where we ranked #1 organically.
+- Data Sharing: Paid search data informed SEO priorities (which keywords convert).` }
+            ]
+          },
+          {
+            section: "SECTION 4: RETARGETING CAMPAIGNS",
+            items: [
+              { id: "q29", question: "29. What retargeting platforms did you use?", answer: `Primary Platforms:
+- Google Display Network (GDN): ~60% of retargeting spend. Banner ads via GA lists.
+- Facebook Retargeting: ~30% of spend. Custom audiences from pixel.
+- Criteo: ~10% of spend (tested but less control).` },
+              { id: "q30", question: "30. How did you segment your retargeting audiences?", answer: `By Funnel Stage:
+Segment | Definition | Message Strategy
+Browsers | Viewed 2+ products, no cart | Inspire, show popular products
+Abandoners | Added to cart, no checkout | Remind, create urgency
+Checkout Abandoners | Started checkout, no completion | Overcome objection, offer help
+Past Purchasers | Bought before | Cross-sell, replenishment
+
+By Recency:
+Segment | Timeframe | Bid Strategy
+Hot | 0-3 days | Highest bids
+Warm | 4-14 days | Medium bids
+Cool | 15-30 days | Lower bids` },
+              { id: "q31", question: "31. What was your retargeting strategy—what messages for what audiences?", answer: `Browsers: "Still looking? Here are today's top picks."
+Cart Abandoners (1-3 days): "You left something behind!" (Show exact product).
+Cart Abandoners (4-7 days): "Still interested? Your items are selling fast." (Add social proof).
+Cart Abandoners (7-14 days): "We miss you! Here's 10% off." (Incentivize return).
+Past Purchasers (30-60 days): "Back for more? Check out what's new." (Cross-sell).` },
+              { id: "q32", question: "32. What was the ROAS on your retargeting campaigns?", answer: `Overall ROAS: 4.2x
+By Segment:
+Segment | ROAS | Notes
+Cart Abandoners (0-3 days) | 8.5x | Highest intent
+Cart Abandoners (4-14 days) | 5.2x | Still strong
+Browsers | 2.1x | Lower intent, lower return
+Blended Average: 4.2x` },
+              { id: "q33", question: "33. How did you set up retargeting pixels and tracking?", answer: `Google Analytics: Enabled remarketing settings and linked GA to Google Ads.
+Facebook Pixel: Installed base pixel and set up event tracking (PageView, ViewContent, AddToCart, InitiateCheckout, Purchase).
+Tag Management: We implemented Google Tag Manager midway, which simplified pixel management.` },
+              { id: "q34", question: "34. What was the frequency cap? How did you decide?", answer: `Frequency Caps:
+Audience | Daily Cap | Weekly Cap
+Cart Abandoners (0-7 days) | 5 impressions | 15 impressions
+Cart Abandoners (8-30 days) | 3 impressions | 10 impressions
+Browsers | 2 impressions | 7 impressions
+
+How I Decided: We tested conversion vs. frequency and found diminishing returns after 4-5 daily impressions. Sweet spot was 3-5 daily for high-intent.` },
+              { id: "q35", question: "35. Did you do dynamic product retargeting?", answer: `Yes, via Criteo and Facebook Dynamic Ads.
+- How: Product feed synced with ad platforms.
+- Result: Dynamic ads outperformed static by 35% in CTR; ROAS was 15-20% higher.
+- Challenge: Feed maintenance and image consistency. Worked with tech to automate updates.` },
+              { id: "q36", question: "36. How did you handle attribution for retargeting?", answer: `Default: Last-click attribution.
+View-Through Window: 1 day (conservative).
+Click-Through Window: 7 days.
+Used holdout tests (10% didn't see ads) to validate retargeting was truly incremental.` },
+              { id: "q37", question: "37. What was your retargeting budget as a percentage of total spend?", answer: `Budget Allocation:
+- Retargeting: 25-30%
+- Paid Search: 35-40%
+- Paid Social (Prospecting): 20-25%
+- Display (Prospecting): 10-15%
+Seasonal Adjustment: During 11.11, retargeting budget increased to 40% due to spike in cart abandonment.` }
+            ]
+          },
+          {
+            section: "SECTION 5: CUSTOMER SEGMENTATION",
+            items: [
+              { id: "q38", question: "38. You mentioned \"sophisticated segmentation\"—what segments did you create?", answer: `Segmentation Categories:
+1. Behavioral: Browsers, Adders, Buyers, Repeaters, Loyalists.
+2. Recency: Active (0-30d), Lapsing (31-60d), Lapsed (61-90d), Dormant (90d+).
+3. Value (RFM): High Value (Top 20%), Medium Value (50%), Low Value (30%).
+4. Category: Electronics buyers, Fashion buyers, Cross-category shoppers.` },
+              { id: "q39", question: "39. What data did you use to segment customers?", answer: `Sources:
+- Transaction Data: History, AOV, category.
+- Behavioral Data: Pages/Products viewed, cart activity.
+- Engagement Data: Email opens/clicks.
+- Demographic Data: Registration age/gender, shipping location.` },
+              { id: "q40", question: "40. How did you treat different segments differently?", answer: `Segment | Email Frequency | Offer Strategy
+Loyalists | 2x/week | Early access, exclusive
+Buyers | 1x/week | Cross-sell, loyalty program
+Adders | 2-3x on abandon | Reminder, small discount
+Lapsed | 1x/2 weeks | Win-back, larger discount` },
+              { id: "q41", question: "41. Which segment was most valuable? Why?", answer: `Most Valuable: Cross-Category Repeaters
+- Characteristics: 3+ purchases across 2+ categories.
+- LTV: RM450+ (vs. RM85 average).
+- Revenue Contribution: 8% of customers but 32% of revenue.` },
+              { id: "q42", question: "42. How did segmentation improve your marketing ROI by 41%?", answer: `Before Segmentation: Same message/frequency; ROAS 2.1x.
+After Segmentation: Tailored message/frequency; ROAS 2.96x.
+Drove improvement by:
+- Reduced Waste (Stopped emailing disengaged).
+- Increased Relevance (Higher open/CTR).
+- Better Offers (Targeted discounts).
+- Optimal Frequency.` },
+              { id: "q43", question: "43. Did you build RFM models or similar?", answer: `Yes. Built in Excel initially, then automated with SQL. Segments like "Champions" (555), "Loyal" (554), and "At Risk" (155) were used for targeted campaigns.` },
+              { id: "q44", question: "44. How did you segment for email vs. ads vs. on-site?", answer: `Email: Engagement + Purchase history.
+Advertising: Funnel stage + Recency.
+On-Site: New vs. Returning + Category affinity.
+Coordination: Suppressed recent email openers from retargeting to avoid overkill.` }
+            ]
+          },
+          {
+            section: "SECTION 6: DAY-TO-DAY & RESPONSIBILITIES",
+            items: [
+              { id: "q45", question: "45. What was your typical day like at Qoo10?", answer: `09:00 - Check overnight sales/traffic performance.
+10:00 - Deep work: Analysis, campaign setup, optimization.
+14:00 - Cross-functional collaboration (tech, merchandising).
+16:00 - Reporting, documentation, planning.
+Daily war room monitoring during major sale events (11.11).` },
+              { id: "q46", question: "46. What percentage of your time was strategy vs. execution?", answer: `Breakdown:
+- Execution: 50%
+- Analysis/Insights: 25%
+- Strategy/Planning: 15%
+- Collaboration: 10%
+Execution-focused early on, more strategy in Year 2.` },
+              { id: "q47", question: "47. What was your scope—specific categories, entire platform?", answer: `Primary Categories: Electronics & Gadgets, Home & Living, Sports & Outdoors.
+Shared Responsibilities: Site-wide SEO and retargeting.
+My categories represented ~35-40% of platform GMV.` },
+              { id: "q48", question: "48. How big was the marketing team?", answer: `8 people total:
+- 1 Marketing Manager
+- 2 Senior Executives
+- 3 Executives (including me)
+- 2 Interns
+Peer focus: Fashion/Beauty, Seller Marketing (B2B), and my categories.` },
+              { id: "q49", question: "49. Who did you report to?", answer: `Marketing Manager.
+Learned data-driven decision making and testing discipline from them. Weekly 1:1 syncs.` },
+              { id: "q50", question: "50. What decisions could you make independently?", answer: `Full Autonomy: Day-to-day campaign optimization, A/B test design, content copy.
+Approval Needed: Budget changes >10%, new platforms, major site changes, promotion levels.` },
+              { id: "q51", question: "51. What budget did you manage?", answer: `Monthly Budget: ~RM30,000-40,000.
+Annual Budget: ~RM400,000-480,000.
+Budget spiked 50-100% during 11.11/12.12.` },
+              { id: "q52", question: "52. What tools/platforms did you use daily?", answer: `Daily: Google Analytics, Google Ads, Facebook Ads Manager, Excel, Internal dashboard.
+Weekly: Search Console, Optimizely, Hotjar, GTM.` }
+            ]
+          },
+          {
+            section: "SECTION 7: CAMPAIGN MANAGEMENT",
+            items: [
+              { id: "q53", question: "53. Tell me about a specific campaign you ran at Qoo10.", answer: `Campaign: CNY Electronics Sale 2014.
+Objective: Drive RM200K category revenue.
+Strategy: "New Year, New Gadgets" theme with tiered email sequence (Teaser → Launch → Last Chance).
+Results: RM247K revenue (23% above target), 3.1% CVR, 4.8x ROAS.` },
+              { id: "q54", question: "54. How did you plan campaigns—what was your process?", answer: `6-8 Weeks Before: Brief, Product selection, Offer strategy.
+4-6 Weeks Before: Creative brief, Channel planning.
+2-4 Weeks Before: Content creation, Asset review, Platform setup.
+1 Week Before: QA testing, Sign-off, Scheduling.` },
+              { id: "q55", question: "55. How far in advance did you plan?", answer: `Annual: Major events/themes.
+Quarterly: Budget allocation.
+Monthly: Tactical details/channel mix.
+Weekly: Content calendar/adjustments.
+Lesson: Early planning = better creative and optimization.` },
+              { id: "q56", question: "56. What was your biggest campaign? What were the results?", answer: `Biggest: 11.11 Singles Day 2014.
+Results: RM485K revenue (21% above target), 3,200 orders, 4.2% CVR, 5.1x ROAS.
+Key Driver: Started teaser 1 week early and used hourly deals for urgency.` },
+              { id: "q57", question: "57. How did you handle sale events (11.11, 12.12)?", answer: `Pre-Event: Inventory check, war-room setup, load testing.
+During: Real-time dashboard monitoring, hourly check-ins, rapid bid optimization.
+Post-Event: Full analysis report within 1 week.` },
+              { id: "q58", question: "58. What channels did you use for campaigns?", answer: `Channel Mix (Typical):
+- Paid Search: 30% (Demand capture)
+- Retargeting: 25% (Recover intent)
+- Email: 15% (Owned)
+- Paid Social: 20% (Awareness)
+- Display: 10% (Funnel fill)` },
+              { id: "q59", question: "59. How did you coordinate with merchandising/product teams?", answer: `Collaboration: Weekly sync on product selection, pricing approvals, and inventory forecasting.
+Conflict: Compromised on mix of high-margin vs low-margin clearance items based on performance data.` },
+              { id: "q60", question: "60. How did you allocate budget across campaigns?", answer: `Allocated based on:
+1. Historical ROAS.
+2. Campaign objectives (Awareness vs Conversion).
+3. Seasonality (High intent peaks).
+4. Testing reserve (5-10%).` }
+            ]
+          },
+          {
+            section: "SECTION 8: ANALYTICS & DATA",
+            items: [
+              { id: "q61", question: "61. What analytics tools did you use at Qoo10?", answer: `Primary: Google Analytics (Traffic/Funnel), Internal Dashboard (Real-time sales), Google/FB Ads dashboards.
+Secondary: Search Console (SEO), Excel/Sheets (Custom reports), Basic SQL (Data extraction).` },
+              { id: "q62", question: "62. What KPIs did you report on?", answer: `Weekly: Revenue (RM35k-45k target), CVR (>2%), ROAS (>3x), CAC (<RM25).
+Monthly: Revenue Growth YoY (>15%), Organic traffic growth, Email revenue, LTV/Repeat rates.` },
+              { id: "q63", question: "63. How often did you report and to whom?", answer: `Daily: Campaign performance (Team).
+Weekly: Full performance (Manager/Team).
+Monthly: Comprehensive strategic review (Manager/Country Manager).
+Quarterly: Leadership review.` },
+              { id: "q64", question: "64. How did you identify opportunities in the data?", answer: `Process: Daily monitoring for anomalies → Funnel analysis (identifying leaks) → Segmentation (mobile vs desktop) → Trend analysis → Competitive benchmarking.` },
+              { id: "q65", question: "65. Give me an example of an insight you found in data that led to action.", answer: `Insight: Retargeting customers had 40% higher LTV than prospecting-acquired.
+Action: Shifted 10% more budget to retargeting and extended the window from 14 to 30 days.
+Result: Blended LTV improved 15% YoY.` },
+              { id: "q66", question: "66. How did you track funnel performance?", answer: `Steps: Homepage → Category → Product → Cart → Checkout → Purchase.
+Metrics: transitions rates (e.g., Cart-to-Checkout completion).
+Alert: Trigger investigation if any stage dropped >10% vs previous week.` },
+              { id: "q67", question: "67. What was your attribution model?", answer: `Primary: Last-Click (Industry standard then).
+Supplementary: First-Click (Discovery awareness) and 1-day View-Through (Display).
+Adopted conservative view for budget decisions.` },
+              { id: "q68", question: "68. How did you handle data discrepancies?", answer: `GA vs Internal: Internal was source of truth for revenue; GA for behavior/attribution.
+Ad Platform vs GA: Acknowledged view-through inflation; used GA as consistent cross-channel yardstick.` }
+            ]
+          },
+          {
+            section: "SECTION 9: PRODUCT PAGE & UX",
+            items: [
+              { id: "q69", question: "69. Did you work on product page optimization?", answer: `Yes. Identified opportunities via data, ran A/B tests on specific elements, and collaborated with design/tech on implementation.` },
+              { id: "q70", question: "70. What elements of product pages did you change?", answer: `Changes:
+- Above the Fold: High-quality images, contrasting CTA buttons, trust badges.
+- Information: Benefit-focused bullets, collapsible specs.
+- Social Proof: Star ratings in header, "X people bought today".
+- Urgency: Stock indicators, limited time pricing.` },
+              { id: "q71", question: "71. How did you work with the UX/design team?", answer: `I brought the "what" and "why" (data); they brought the "how" (design expertise). Shared heatmaps and recordings to justify changes.` },
+              { id: "q72", question: "72. Did you have control over the website or just marketing?", answer: `Direct control over Marketing/Ads/Copy.
+Influence only over site-wide UX/Checkout (needed tech sign-off).
+Managed tech backlog by presenting strong revenue-based business cases.` },
+              { id: "q73", question: "73. How did you approach mobile vs. desktop optimization?", answer: `Noticed big gap: 40% traffic was mobile, but only 20% revenue.
+Action: Prioritized mobile speed, sticky CTAs, and simplified checkout.
+Result: Mobile conversion improved 44% in 6 months.` },
+              { id: "q74", question: "74. What checkout improvements did you implement?", answer: `Improvements: Shipping cost transparency early in cart, Guest Checkout (registration not mandatory), form field reduction (12 to 8), and adding e-wallet payment options.` }
+            ]
+          },
+          {
+            section: "SECTION 10: CHALLENGES & FAILURES",
+            items: [
+              { id: "q75", question: "75. What was your biggest challenge at Qoo10?", answer: `Competing with better-funded competitors (Lazada/Shopee). Responded by focusing on efficiency (better ROAS), owning niches (SEO), and retention over aggressive acquisition.` },
+              { id: "q76", question: "76. Tell me about something that didn't work.", answer: `Failed: "Spin the Wheel" gamification.
+Signups up 30%, but conversion from them was 70% lower than organic. Attracted deal-seekers, not quality customers.
+Learning: Quality > Quantity.` },
+              { id: "q77", question: "77. What would you do differently if you could go back?", answer: `1. Start SEO in month 1 (it compounds).
+2. Mobile-first focus from day 1.
+3. Push for better attribution tools earlier.` },
+              { id: "q78", question: "78. What was the biggest obstacle to improving conversion?", answer: `Technical development bandwidth. Many optimizations sat in backlog.
+Solution: Built credibility with small wins and worked around tech using tools like Optimizely.` },
+              { id: "q79", question: "79. How did you handle competition from Lazada/Shopee?", answer: `Focused on niche categories, long-tail SEO, deeper CRM/retention, and agility in decision-making.` },
+              { id: "q80", question: "80. What resource constraints did you face?", answer: `Limited budget, small dev team (15 people), and only 2 designers.
+Adapted by learning basic design/HTML and prioritizing high-impact tasks ruthlessly.` }
+            ]
+          },
+          {
+            section: "SECTION 11: CROSS-FUNCTIONAL WORK",
+            items: [
+              { id: "q81", question: "81. How did you work with the product/tech team?", answer: `Weekly syncs and shared channels. I defined requirements and validated fixes; they implemented. Built influence by showing revenue impact data.` },
+              { id: "q82", question: "82. How did you collaborate with merchandising?", answer: `Synchronized on campaign planning, product selection, and pricing. Balanced margin vs volume goals through testing.` },
+              { id: "q83", question: "83. Did you work with external vendors or agencies?", answer: `Managed Criteo (Retargeting), Freelance writers (SEO), and designers. Focused on performance accountability and clear briefs.` },
+              { id: "q84", question: "84. How did you get buy-in for your initiatives?", answer: `Used a "Data-First" pitch, quantified revenue upside, and suggested small pilots to reduce perceived risk.` },
+              { id: "q85", question: "85. Tell me about a conflict you had with another team.", answer: `Conflict with Seller team over featuring low-quality products.
+Resolution: Compromised by featuring only best-reviewed items and setting data criteria for future campaigns.` }
+            ]
+          },
+          {
+            section: "SECTION 12: PLATFORM-SPECIFIC",
+            items: [
+              { id: "q86", question: "86. Qoo10 is a marketplace—how is that different from DTC?", answer: `Marketplace: Platform owns data/branding; price pressure on-platform.
+DTC (Hoppi): Brand owns relationship/data; full control over experience.
+My Qoo10 background in optimization transfers well; DTC is just an "upgrade" in control.` },
+              { id: "q87", question: "87. Did you work on seller marketing or buyer marketing?", answer: `95% Buyer Marketing (acquisition, conversion, retention). 5% Seller collateral support.` },
+              { id: "q88", question: "88. How did you balance platform growth vs. individual seller success?", answer: `Performance-based featuring. Products selected by conversion potential, not just relationships. Win-win alignment.` },
+              { id: "q89", question: "89. What was unique about Qoo10's customer base?", answer: `Primarily female (65%), urban, price-conscious but quality-aware. responsive to high-trust regional brands.` },
+              { id: "q90", question: "90. How did Qoo10's platform limitations affect your marketing?", answer: `Limited personalization on-site. Workaround: Specialized landing pages and personalized off-site retargeting/email.` }
+            ]
+          },
+          {
+            section: "SECTION 13: TRANSITION & RELEVANCE",
+            items: [
+              { id: "q91", question: "91. Why did you leave Qoo10?", answer: `Wanted leadership exposure and multi-industry experience at an agency (Opusin). Delivered strong results and left with manager's reference.` },
+              { id: "q92", question: "92. That was 10 years ago—how has e-commerce changed since then?", answer: `Mobile is now dominant, Social Commerce exists, tracking is harder (iOS privacy), and personalization is AI-driven. Fundamentals (funnel/psychology) remain.` },
+              { id: "q93", question: "93. What skills from Qoo10 are still relevant today?", answer: `CRO principles, A/B testing methodology, SEO basics, and data-driven analytical thinking.` },
+              { id: "q94", question: "94. What would you need to learn to be effective in modern e-commerce?", answer: `Shopify ecosystem, Klaviyo flow building, and TikTok Shop mechanics (Seller Center). Prepared to upskill within weeks.` },
+              { id: "q95", question: "95. How is marketplace marketing different from DTC marketing?", answer: `DTC gives more tools (full customer profiles, subscription models). It's more about building brand equity vs just winning a one-time transaction.` },
+              { id: "q96", question: "96. Can you really apply 10-year-old experience to today's landscape?", answer: `Yes—the foundation from Qoo10 was followed by modern roles at Digi and CW Tech, applying these same principles to 4G/App/FinTech environments.` }
+            ]
+          },
+          {
+            section: "SECTION 14: PROOF & VALIDATION",
+            items: [
+              { id: "q97", question: "97. Do you have any documentation or portfolio from Qoo10?", answer: `I have summary metrics, campaign screenshots, and redacted A/B test results. Can walk through my process in detail.` },
+              { id: "q98", question: "98. Can we contact anyone from Qoo10 as a reference?", answer: `Yes, former Marketing Manager. I suggest modern references (Digi/CW Tech) first for current context.` },
+              { id: "q99", question: "99. How can you prove these results?", answer: `By explaining the methodology in depth. Ask me about any metric calculation or campaign hurdle; the detail of my response validates the work.` },
+              { id: "q100", question: "100. What recognition did you receive for this work?", answer: `Top performer ranking among executives, Star Performer Q4 2014, and expanded category ownership in Year 2.` }
+            ]
+          },
+          {
+            section: "SECTION 15: \"GIVE ME ANOTHER EXAMPLE\" FOLLOW-UPS",
+            items: [
+              { id: "q101", question: "101. Give me another example of a successful test.", answer: `Product Gallery Test: Showing product in use (lifestyle) vs white background. Result: +12% add-to-cart rate.` },
+              { id: "q102", question: "102. What's another campaign that drove revenue?", answer: `Back-to-School 2014: Tech bundles for students. RM85k revenue (15% above target).` },
+              { id: "q103", question: "103. Tell me about a different segmentation approach you tried.", answer: `Content-Based: Segmented visitors who read buying guides. Found they had 25% higher AOV than general traffic.` },
+              { id: "q104", question: "104. What's another SEO win you had?", answer: `Ranked page 1 for "wireless headphones" category. Drove RM8k additional monthly revenue.` },
+              { id: "q105", question: "105. Give me a second example of using data to make a decision.", answer: `Email frequency: Analysis found 3x/week was the limit before engagement crashed. Adjusted frequency and improved open rates by 21%.` }
+            ]
+          },
+          {
+            section: "SECTION 16: STRESS-TEST QUESTIONS",
+            items: [
+              { id: "q106", question: "106. Your results sound impressive—were you the only one responsible or was it a team effort?", answer: `Team effort. I drove the A/B designs, SEO planning, and retargeting management; tech implemented; design visualized. RM500k was attributable to my direct initiatives.` },
+              { id: "q107", question: "107. How do I know these numbers are accurate and not inflated?", answer: `Consistent with industry norms and my later performance. Explained calculations (rounding down to be safe) demonstrate integrity.` },
+              { id: "q108", question: "108. If you were so successful, why did you leave after only 2 years?", answer: `Normal growth cycle. Agency move offered multi-client exposure and a step up in responsibility.` },
+              { id: "q109", question: "109. Why haven't you gone back to e-commerce since then?", answer: `My roles at Digi/CW Tech were e-commerce-like (digital revenue optimization). Now looking to focus 100% on DTC.` },
+              { id: "q110", question: "110. Honestly, isn't 2013-2015 e-commerce completely different from today?", answer: `Tools changed; psychology didn't. I've stayed current through roles at startups and corporations since then.` }
+            ]
+          },
+          {
+            section: "SECTION 17: SCENARIO-BASED QUESTIONS",
+            items: [
+              { id: "q111", question: "111. If you were back at Qoo10 today, what would you do differently?", answer: `Mobile-first everything, shoppable video content, and prepping for a cookie-less privacy landscape.` },
+              { id: "q112", question: "112. How would you apply what you learned at Qoo10 to Hoppi?", answer: `Audit the funnel leaks, implement RFM segmentation for diaper repeat buyers, and optimize the Shopify PDP.` },
+              { id: "q113", question: "113. At Qoo10, if conversion dropped 20% suddenly, how would you diagnose it?", answer: `Hour 1: Tech/Down check. Hour 4: Segment drop by device/source. Day 1: Recent site changes or competitor moves analysis.` },
+              { id: "q114", question: "114. If you had double the budget at Qoo10, where would you spend it?", answer: `Retargeting variety, high-quality content guides (long-term SEO), and broader brand video campaigns.` },
+              { id: "q115", question: "115. What Qoo10 strategies would NOT work for a DTC brand like Hoppi?", answer: `Price-war focus wouldn't work for DTC. Hoppi needs brand storytelling and deeper relationship building.` }
+            ]
+          }
+        ];
+
+        const HighlightedText = ({ text, searchTerms }) => {
+          if (!searchTerms.length || !text) return <>{text}</>;
+          const escapedTerms = searchTerms
+            .filter(term => term.length > 0)
+            .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+          if (!escapedTerms.length) return <>{text}</>;
+          const regex = new RegExp(`(${escapedTerms.join('|')})`, 'gi');
+          const parts = text.split(regex);
+          return (
+            <>
+              {parts.map((part, i) => 
+                regex.test(part) ? (
+                  <mark key={i} className="bg-yellow-200 text-slate-900 px-0.5 rounded-sm shadow-sm">{part}</mark>
+                ) : part
+              )}
+            </>
+          );
+        };
+
+        const SmartRenderer = ({ content, searchTerms }) => {
+          const lines = content.split('\n');
+          const elements = [];
+          let tableRows = [];
+
+          const flushTable = (key) => {
+            if (tableRows.length > 0) {
+              elements.push(
+                <div key={`table-${key}`} className="my-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <table className="w-full text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200">
+                        {tableRows[0].map((cell, idx) => (
+                          <th key={idx} className="p-3 font-semibold text-slate-700 text-left">
+                            <HighlightedText text={cell.trim()} searchTerms={searchTerms} />
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {tableRows.slice(1).map((row, rIdx) => (
+                        <tr key={rIdx} className="hover:bg-slate-50/50 transition-colors">
+                          {row.map((cell, cIdx) => (
+                            <td key={cIdx} className="p-3 text-slate-600">
+                              <HighlightedText text={cell.trim()} searchTerms={searchTerms} />
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+              tableRows = [];
+            }
+          };
+
+          lines.forEach((line, index) => {
+            if (line.includes('|')) {
+              tableRows.push(line.split('|'));
+              return;
+            } else {
+              flushTable(index);
+            }
+
+            if (line.trim().startsWith('-') || line.trim().match(/^\d+\./)) {
+              elements.push(
+                <li key={index} className="ml-4 text-slate-700 font-medium">
+                  <HighlightedText text={line.trim()} searchTerms={searchTerms} />
+                </li>
+              );
+              return;
+            }
+
+            if (line.trim().startsWith('"')) {
+              elements.push(
+                <blockquote key={index} className="my-4 border-l-4 border-slate-300 pl-4 italic text-slate-600 leading-relaxed">
+                  <HighlightedText text={line} searchTerms={searchTerms} />
+                </blockquote>
+              );
+              return;
+            }
+
+            if (line.trim()) {
+              elements.push(
+                <p key={index} className="mb-2 text-slate-700 leading-relaxed font-medium">
+                  <HighlightedText text={line} searchTerms={searchTerms} />
+                </p>
+              );
+            } else {
+              elements.push(<div key={index} className="h-4" />);
+            }
+          });
+
+          flushTable('end');
+          return <div className="space-y-1">{elements}</div>;
+        };
+
+        function App() {
+          const [searchTerm, setSearchTerm] = useState('');
+          const [isSidebarOpen, setSidebarOpen] = useState(false);
+          const [activeId, setActiveId] = useState(null);
+
+          useEffect(() => {
+            if (typeof lucide !== 'undefined') {
+              lucide.createIcons();
+            }
+          });
+
+          const searchKeywords = useMemo(() => {
+            return searchTerm.trim().split(/\s+/).filter(t => t.length > 0);
+          }, [searchTerm]);
+
+          const filteredData = useMemo(() => {
+            if (!searchTerm.trim()) return STUDY_DATA;
+            return STUDY_DATA.map(section => ({
+              ...section,
+              items: section.items.filter(item => {
+                const content = (item.question + ' ' + item.answer).toLowerCase();
+                return searchKeywords.every(k => content.includes(k.toLowerCase()));
+              })
+            })).filter(section => section.items.length > 0);
+          }, [searchTerm, searchKeywords]);
+
+          const scrollToSection = (id) => {
+            const el = document.getElementById(id);
+            if (el) {
+              const offset = 100;
+              const bodyRect = document.body.getBoundingClientRect().top;
+              const elementRect = el.getBoundingClientRect().top;
+              const elementPosition = elementRect - bodyRect;
+              const offsetPosition = elementPosition - offset;
+              window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+              setSidebarOpen(false);
+              setActiveId(id);
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-white flex flex-col font-sans text-slate-900 selection:bg-blue-100">
+              <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200">
+                <div className="max-w-screen-2xl mx-auto px-6 h-16 flex items-center gap-6">
+                  <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 -ml-2 hover:bg-slate-100 rounded-lg">
+                    <i data-lucide="menu" className="w-5 h-5"></i>
+                  </button>
+                  <div className="flex items-center gap-3 min-w-max">
+                    <div className="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center text-white shadow-lg">
+                        <i data-lucide="shopping-bag" className="w-4 h-4"></i>
+                    </div>
+                    <span className="font-bold text-lg tracking-tight hidden sm:inline uppercase">Qoo10 Wiki</span>
+                  </div>
+                  <div className="flex-1 relative group">
+                    <i data-lucide="search" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-500 transition-colors w-[18px] h-[18px]"></i>
+                    <input
+                      type="text"
+                      placeholder="Search conversion, revenue, SEO keywords..."
+                      className="w-full pl-11 pr-4 py-2.5 bg-slate-100 border-2 border-transparent focus:border-blue-500 focus:bg-white rounded-2xl outline-none transition-all text-sm font-medium"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </header>
+
+              <div className="max-w-screen-2xl mx-auto w-full flex-1 flex">
+                <aside className={`
+                  fixed inset-y-0 left-0 z-[60] w-80 bg-white border-r border-slate-200 p-6 
+                  transform transition-transform lg:sticky lg:top-16 lg:h-[calc(100vh-64px)] lg:translate-x-0
+                  ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+                `}>
+                  <div className="flex items-center justify-between mb-8 lg:hidden">
+                    <span className="font-bold text-xl uppercase tracking-tighter">Content</span>
+                    <button onClick={() => setSidebarOpen(false)} className="p-2 hover:bg-slate-100 rounded-lg">
+                        <i data-lucide="x" className="w-5 h-5"></i>
+                    </button>
+                  </div>
+
+                  <nav className="space-y-8 overflow-y-auto pr-2 h-full lg:h-[calc(100vh-140px)] sidebar-scroll">
+                    {STUDY_DATA.map((section) => (
+                      <div key={section.section}>
+                        <h4 className="text-[11px] font-black text-slate-900 uppercase tracking-[0.15em] mb-4 px-3 bg-slate-50 py-2 rounded-lg border border-slate-100 shadow-sm">
+                          {section.section}
+                        </h4>
+                        <div className="space-y-1.5">
+                          {section.items.map((item) => {
+                             const qNum = item.question.match(/^\d+/)?.[0];
+                             const qLabel = qNum ? qNum + ")" : "•";
+                             const qContent = item.question.replace(/^\d+\.?\s*/, '');
+
+                             return (
+                              <button
+                                key={item.id}
+                                onClick={() => scrollToSection(item.id)}
+                                className={`
+                                  w-full text-left px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all flex items-start gap-2.5 group
+                                  ${activeId === item.id ? 'bg-blue-50 text-blue-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}
+                                `}
+                              >
+                                <span className="flex-shrink-0 opacity-60 tabular-nums">
+                                  {qLabel}
+                                </span>
+                                <span className="leading-relaxed break-words whitespace-normal">
+                                  {qContent}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </nav>
+                </aside>
+
+                <main className="flex-1 px-6 lg:px-16 py-12 bg-slate-50/30">
+                  {filteredData.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-32 text-center">
+                      <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-6 shadow-sm border border-slate-200">
+                        <i data-lucide="search" className="text-slate-300 w-8 h-8"></i>
+                      </div>
+                      <h3 className="text-xl font-bold text-slate-900 uppercase tracking-tighter">No answers match your search</h3>
+                      <button onClick={() => setSearchTerm('')} className="mt-6 px-6 py-2 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-colors">
+                        Reset Filters
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="max-w-3xl mx-auto space-y-24">
+                      {filteredData.map((section) => (
+                        <div key={section.section} className="space-y-12">
+                          <div className="border-b-2 border-slate-900 pb-4 inline-block">
+                            <h2 className="text-sm font-black text-slate-900 uppercase tracking-widest">{section.section}</h2>
+                          </div>
+
+                          <div className="space-y-20">
+                            {section.items.map((item) => (
+                              <article key={item.id} id={item.id} className="scroll-mt-24 group">
+                                <header className="mb-6">
+                                  <div className="flex items-center gap-2 text-blue-600 mb-3 font-mono text-[10px] font-bold uppercase tracking-widest">
+                                    <i data-lucide="check-circle" className="w-3 h-3"></i> QOO10 EXPERIENCE VALIDATION
+                                  </div>
+                                  <h3 className="text-3xl font-black text-slate-900 tracking-tight leading-[1.15]">
+                                    <HighlightedText text={item.question} searchTerms={searchKeywords} />
+                                  </h3>
+                                </header>
+
+                                <div className="border-l-4 border-slate-200 pl-8 ml-1 py-1 transition-colors group-hover:border-blue-500/20">
+                                  <SmartRenderer content={item.answer} searchTerms={searchKeywords} />
+                                </div>
+                              </article>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </main>
+              </div>
+
+              {isSidebarOpen && <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 lg:hidden" onClick={() => setSidebarOpen(false)} />}
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
